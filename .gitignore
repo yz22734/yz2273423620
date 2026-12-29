@@ -1,0 +1,52 @@
+# ---- 数据 / 权重 / 结果（绝不进 git）----
+data/
+nnunet/
+runs/
+weights/
+results/
+embeddings/
+logs/
+backups/
+organ_int_val/
+organ_pilot/
+research_tmp/
+slides/
+tmp_render/
+tmp_score/
+TTA_export/
+yijishan_review/
+doctor_review_*/
+draft/
+reports/
+paper/
+papers/
+tools/
+third_party/
+
+# ---- 患者隐私数据（PHI，严禁上传）----
+*.xls
+*.xlsx
+*.csv
+!code/CT-CLIP/text_classifier/data/*.csv
+
+# ---- 大文件 / 压缩包 / 二进制 ----
+*.tar.gz
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.onnx
+*.npz
+*.npy
+*.safetensors
+*.bin
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ---- 日志 ----
+*.out
+*.log

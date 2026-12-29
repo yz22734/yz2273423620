@@ -1,0 +1,50 @@
+# ============================================================
+# RSI 最小闭环 —— 配置
+# 优化对象: 伪标签选择策略 theta = (min_conf, ratio_hi, ...)
+# 反馈机制: 内层 nnU-Net 在 dev 200 (ccrcc+whuh) 上的 median Dice
+# 迭代策略: 外层 UCB1 bandit / fixed / all 自我更新 theta
+# ============================================================
+
+root: /data0/yangzi/ccrcc
+
+# ---- 数据/产物路径 (相对 root) ----
+pseudo_pred_dir: data/CT-arterial_nnunet/pseudo_v1   # 种子模型的 301 预测, 含 .npz 概率
+labels_301: data/CT-arterial/_labels.csv              # 301 病理报告 (算 ratio 用)
+scores_csv: results/rsi/pseudo_v1_scores.csv          # filter 一次产出, 每轮复用(不重跑 GPU)
+base_dataset: Dataset007_KiTS21ccRCC                  # 有标签种子集 (KiTS21 204 + CMP 74)
+dev_split: results/csv/ext_dev.csv                    # 尺子: ccrcc+whuh dev 200 例 (只打分)
+test_split: results/csv/ext_test.csv                  # 只在最终开一次
+
+# ---- 内层 (固定不变, 保证"只换训练集"的公平对比) ----
+inner:
+  trainer: nnUNetTrainer_50epochs   # 时间预算: 5轮闭环用 50 epoch (非250), 报告已标注
+  config: 3d_fullres
+  fold: 0
+  gpus: "1 3"        # start_selftrain.sh 的 GPUS (GPU0/2 有别人)
+  predict_gpu: "1"   # predict_ext.sh 的单卡
+
+# ---- 外层 (RSI 控制器) ----
+outer:
+  strategy: bandit           # bandit(自更新,推荐) | fixed(人类默认 0.9) | all(不过滤)
+  max_rounds: 5              # 方法论文档上限; bandit 5 臂建议 >=10 轮才收敛(见 README)
+  base_id: 18                # 第 r 轮 dataset = Dataset{base_id+r-1:03d}_RSI{r}
+  reward_metric: dice_median # 取 eval 摘要 all.dice_median (对灾难例稳健)
+  stop_min_delta: 0.005      # 连续 2 轮 reward 不超过历史最优 + 此容差 => 停
+  seed: 0
+
+  bandit:                    # UCB1 的离散网格
+    min_conf: [0.80, 0.85, 0.90, 0.95, 0.99]
+    ratio_hi: [8.0]          # 单元素 = 该维固定不搜
+    c: 1.0                   # 探索系数
+
+  fixed:                     # fixed 策略的阈值 (人类默认)
+    min_conf: 0.9
+    ratio_lo: 0.3
+    ratio_hi: 8.0
+    max_comp: 100
+    min_largest: 0.7
+
+  # ratio_lo / max_comp / min_largest 对三种策略都是固定常数 (不参与搜索)
+  ratio_lo: 0.3
+  max_comp: 100
+  min_largest: 0.7
