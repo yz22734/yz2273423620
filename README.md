@@ -74,9 +74,3 @@ python code/eval_ext.py --pred data/ext_nnunet/test/pred_rsi_final \
 - nnU-Net v2（nnUNetTrainer_50epochs）
 - PyYAML, pandas, numpy, matplotlib
 
-## 诚实性边界（已写入论文 §6）
-
-1. **纯探索**：5 臂 × 5 轮 = 每臂只拉一次，等价于 5 点网格搜索，未进入利用阶段（≥10 轮才收敛）。
-2. **dev 泄漏**：dev 每轮被读，策略可能在元层过拟合，靠 test 只开一次兜底。
-3. **反馈稀疏**：一轮一个标量奖励，样本量 = 轮数。
-4. **递归有界**：外层 UCB 规则固定，只有 θ 在改。
